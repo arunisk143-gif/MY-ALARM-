@@ -4,12 +4,18 @@ import android.app.Activity;
 import android.app.AlertDialog;
 import android.app.NotificationManager;
 import android.app.TimePickerDialog;
+import android.content.ActivityNotFoundException;
+import android.content.ComponentName;
 import android.content.Intent;
 import android.content.pm.PackageManager;
+import android.database.Cursor;
 import android.graphics.drawable.GradientDrawable;
+import android.media.Ringtone;
+import android.media.RingtoneManager;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.provider.OpenableColumns;
 import android.provider.Settings;
 import android.text.InputType;
 import android.text.format.DateFormat;
@@ -17,6 +23,7 @@ import android.view.Gravity;
 import android.view.View;
 import android.widget.EditText;
 import android.widget.FrameLayout;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.Switch;
@@ -26,6 +33,7 @@ import android.widget.Toast;
 
 import java.util.Calendar;
 import java.util.List;
+import java.util.function.Consumer;
 
 public class MainActivity extends Activity {
     private static final String[] DAYS = {"S", "M", "T", "W", "T", "F", "S"};
@@ -34,7 +42,8 @@ public class MainActivity extends Activity {
     private Torch torch;
     private FrameLayout page;
     private LinearLayout list;
-    private TextView next, tabAlarm, tabTorch;
+    private TextView next, tabAlarm, tabTorch, tabStyle;
+    private Consumer<String[]> soundPicked;
     private int tab;
     private boolean torchOn, blinking;
     private final int[] speed = {400};
@@ -45,6 +54,7 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onCreate(Bundle state) {
+        Ui.apply(this);
         super.onCreate(state);
         torch = new Torch(this);
         if (state != null) tab = state.getInt("tab");
@@ -60,6 +70,9 @@ public class MainActivity extends Activity {
         tabTorch = Ui.pill(this, "🔦  Torch", Ui.CARD, Ui.INK);
         nav.addView(tabAlarm, new LinearLayout.LayoutParams(0, -2, 1));
         nav.addView(tabTorch, new LinearLayout.LayoutParams(0, -2, 1));
+        tabStyle = Ui.pill(this, "🎨  Style", Ui.CARD, Ui.INK);
+        nav.addView(tabStyle, new LinearLayout.LayoutParams(0, -2, 1));
+        tabStyle.setOnClickListener(v -> show(2));
         root.addView(nav);
         tabAlarm.setOnClickListener(v -> show(0));
         tabTorch.setOnClickListener(v -> show(1));
@@ -85,10 +98,13 @@ public class MainActivity extends Activity {
 
     private void show(int which) {
         tab = which;
-        tabAlarm.setBackground(Ui.round(this, tab == 0 ? Ui.SUN : Ui.CARD, 28));
-        tabTorch.setBackground(Ui.round(this, tab == 1 ? Ui.SUN : Ui.CARD, 28));
+        TextView[] tabs = {tabAlarm, tabTorch, tabStyle};
+        for (int i = 0; i < tabs.length; i++) {
+            tabs[i].setBackground(Ui.round(this, tab == i ? Ui.SUN : Ui.CARD, 28));
+            tabs[i].setTextColor(tab == i ? Ui.DARK : Ui.INK);
+        }
         page.removeAllViews();
-        page.addView(tab == 0 ? alarmPage() : torchPage());
+        page.addView(tab == 0 ? alarmPage() : tab == 1 ? torchPage() : stylePage());
     }
 
     // ---------- Alarms ----------
@@ -114,7 +130,7 @@ public class MainActivity extends Activity {
         TextClock date = new TextClock(this);
         date.setFormat12Hour("EEEE, d MMMM  •  h:mm a");
         date.setFormat24Hour("EEEE, d MMMM  •  HH:mm");
-        date.setTextColor(Ui.CARD);
+        date.setTextColor(Ui.WHITE);
         date.setTextSize(15);
         date.setPadding(0, dp(14), 0, dp(4));
         hero.addView(date);
@@ -128,7 +144,7 @@ public class MainActivity extends Activity {
         col.addView(list);
         fillList();
 
-        TextView add = Ui.text(this, "+", 34, Ui.CARD, false);
+        TextView add = Ui.text(this, "+", 34, Ui.WHITE, false);
         add.setGravity(Gravity.CENTER);
         add.setContentDescription("Add alarm");
         add.setBackground(Ui.round(this, Ui.CORAL, 32));
@@ -246,7 +262,7 @@ public class MainActivity extends Activity {
             Runnable paint = () -> {
                 boolean on = (days[0] & bit) != 0;
                 d.setBackground(Ui.round(this, on ? Ui.CORAL : Ui.CHIP, 20));
-                d.setTextColor(on ? Ui.CARD : Ui.INK);
+                d.setTextColor(on ? Ui.WHITE : Ui.INK);
             };
             paint.run();
             d.setOnClickListener(x -> {
@@ -267,6 +283,16 @@ public class MainActivity extends Activity {
         v.addView(Ui.text(this, "Snooze (minutes)", 13, Ui.SOFT, true), Ui.wide(this, 14));
         Ui.choices(this, v, new String[]{"5", "10", "15"}, new int[]{5, 10, 15}, snooze);
 
+        final String[] sound = {a.sound, a.soundName};
+        v.addView(Ui.text(this, "Alarm sound", 13, Ui.SOFT, true), Ui.wide(this, 14));
+        TextView tone = Ui.pill(this, "🎵  " + sound[1], Ui.CHIP, Ui.INK);
+        tone.setOnClickListener(x -> pickSound(sound[0], picked -> {
+            sound[0] = picked[0];
+            sound[1] = picked[1];
+            tone.setText("🎵  " + picked[1]);
+        }));
+        v.addView(tone, Ui.wide(this, 6));
+
         Switch vib = new Switch(this);
         vib.setText("Vibrate");
         vib.setChecked(a.vibrate);
@@ -283,6 +309,8 @@ public class MainActivity extends Activity {
                     a.minute = hm[1];
                     a.label = label.getText().toString().trim();
                     a.days = days[0];
+                    a.sound = sound[0];
+                    a.soundName = sound[1];
                     a.light = light[0];
                     a.blinkMs = blink[0];
                     a.snooze = snooze[0];
@@ -304,6 +332,138 @@ public class MainActivity extends Activity {
         b.show();
     }
 
+    // ---------- Sound ----------
+
+    private void pickSound(String current, Consumer<String[]> result) {
+        String[] options = {"Phone alarm tones", "My music file", "Default alarm sound"};
+        new AlertDialog.Builder(this).setTitle("Alarm sound").setItems(options, (d, which) -> {
+            soundPicked = result;
+            if (which == 2) {
+                result.accept(new String[]{"", options[2]});
+                return;
+            }
+            Intent i;
+            if (which == 0) {
+                i = new Intent(RingtoneManager.ACTION_RINGTONE_PICKER)
+                        .putExtra(RingtoneManager.EXTRA_RINGTONE_TYPE, RingtoneManager.TYPE_ALL)
+                        .putExtra(RingtoneManager.EXTRA_RINGTONE_SHOW_SILENT, false)
+                        .putExtra(RingtoneManager.EXTRA_RINGTONE_SHOW_DEFAULT, false);
+                if (!current.isEmpty()) {
+                    i.putExtra(RingtoneManager.EXTRA_RINGTONE_EXISTING_URI, Uri.parse(current));
+                }
+            } else {
+                i = new Intent(Intent.ACTION_OPEN_DOCUMENT)
+                        .addCategory(Intent.CATEGORY_OPENABLE).setType("audio/*");
+            }
+            try {
+                startActivityForResult(i, which + 10);
+            } catch (ActivityNotFoundException e) {
+                Toast.makeText(this, "No app found to pick a sound", Toast.LENGTH_SHORT).show();
+            }
+        }).show();
+    }
+
+    @Override
+    protected void onActivityResult(int request, int result, Intent data) {
+        super.onActivityResult(request, result, data);
+        if (result != RESULT_OK || data == null || soundPicked == null) return;
+        Uri u = null;
+        String name = "My sound";
+        if (request == 10) {
+            u = data.getParcelableExtra(RingtoneManager.EXTRA_RINGTONE_PICKED_URI);
+            if (u != null) {
+                Ringtone r = RingtoneManager.getRingtone(this, u);
+                if (r != null) name = r.getTitle(this);
+            }
+        } else if (request == 11) {
+            u = data.getData();
+            if (u != null) {
+                // Keeps access to the file after the phone restarts.
+                try {
+                    getContentResolver().takePersistableUriPermission(u,
+                            Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                } catch (SecurityException e) {
+                    Toast.makeText(this, "This file may stop working after restart",
+                            Toast.LENGTH_LONG).show();
+                }
+                try (Cursor c = getContentResolver().query(u,
+                        new String[]{OpenableColumns.DISPLAY_NAME}, null, null, null)) {
+                    if (c != null && c.moveToFirst()) name = c.getString(0);
+                }
+            }
+        }
+        if (u != null) soundPicked.accept(new String[]{u.toString(), name});
+    }
+
+    // ---------- Style ----------
+
+    private static final String[] ICONS = {"Classic", "Bell", "Moon", "Sun"};
+
+    private View stylePage() {
+        ScrollView sv = new ScrollView(this);
+        LinearLayout col = Ui.column(this);
+        col.setPadding(dp(18), dp(14), dp(18), dp(24));
+        sv.addView(col);
+        col.addView(Ui.text(this, "Theme", 24, Ui.INK, true));
+        LinearLayout row = null;
+        for (int i = 0; i < Ui.THEMES.length; i++) {
+            if (i % 2 == 0) {
+                row = Ui.row(this);
+                col.addView(row, Ui.wide(this, 10));
+            }
+            final int t = i;
+            TextView item = Ui.pill(this, (Ui.theme(this) == i ? "✓ " : "") + Ui.THEMES[i],
+                    Ui.background(i), Ui.accent(i));
+            GradientDrawable g = Ui.round(this, Ui.background(i), 24);
+            g.setStroke(dp(3), Ui.accent(i));
+            item.setBackground(g);
+            item.setOnClickListener(v -> {
+                getSharedPreferences("myalarm", 0).edit().putInt("theme", t).apply();
+                recreate();
+            });
+            LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(0, dp(72), 1);
+            p.setMargins(dp(4), 0, dp(4), 0);
+            row.addView(item, p);
+        }
+
+        col.addView(Ui.text(this, "App logo", 24, Ui.INK, true), Ui.wide(this, 28));
+        int[] images = {R.mipmap.ic_launcher, R.mipmap.ic_bell, R.mipmap.ic_moon, R.mipmap.ic_sun};
+        String chosen = getSharedPreferences("myalarm", 0).getString("icon", ICONS[0]);
+        LinearLayout logos = Ui.row(this);
+        for (int i = 0; i < ICONS.length; i++) {
+            final String name = ICONS[i];
+            LinearLayout box = Ui.column(this);
+            box.setGravity(Gravity.CENTER);
+            box.setPadding(0, dp(10), 0, dp(10));
+            if (name.equals(chosen)) box.setBackground(Ui.round(this, Ui.CHIP, 20));
+            ImageView image = new ImageView(this);
+            image.setImageResource(images[i]);
+            box.addView(image, new LinearLayout.LayoutParams(dp(60), dp(60)));
+            box.addView(Ui.text(this, name, 13, Ui.INK, true));
+            box.setContentDescription(name + " logo");
+            box.setOnClickListener(v -> setIcon(name));
+            logos.addView(box, new LinearLayout.LayoutParams(0, -2, 1));
+        }
+        col.addView(logos, Ui.wide(this, 10));
+        col.addView(Ui.text(this, "The home screen logo can take a few seconds to change.",
+                13, Ui.SOFT, false), Ui.wide(this, 10));
+        return sv;
+    }
+
+    private void setIcon(String chosen) {
+        PackageManager pm = getPackageManager();
+        // Enable the new one first so there is always a launcher icon.
+        pm.setComponentEnabledSetting(new ComponentName(this, getPackageName() + ".Icon" + chosen),
+                PackageManager.COMPONENT_ENABLED_STATE_ENABLED, PackageManager.DONT_KILL_APP);
+        for (String name : ICONS) {
+            if (name.equals(chosen)) continue;
+            pm.setComponentEnabledSetting(new ComponentName(this, getPackageName() + ".Icon" + name),
+                    PackageManager.COMPONENT_ENABLED_STATE_DISABLED, PackageManager.DONT_KILL_APP);
+        }
+        getSharedPreferences("myalarm", 0).edit().putString("icon", chosen).apply();
+        show(2);
+    }
+
     // ---------- Torch ----------
 
     private View torchPage() {
@@ -319,7 +479,7 @@ public class MainActivity extends Activity {
         TextView blinkBtn = Ui.pill(this, "", Ui.CHIP, Ui.INK);
         Runnable paint = () -> {
             boolean on = torchOn || blinking;
-            sv.setBackgroundColor(on ? Ui.SUN : Ui.INK);
+            sv.setBackgroundColor(on ? Ui.SUN : Ui.BG);
             big.setText(torchOn ? "ON" : "OFF");
             big.setBackground(Ui.round(this, torchOn ? Ui.CARD : Ui.CHIP, 120));
             blinkBtn.setText(blinking ? "Stop blinking" : "Start blinking");

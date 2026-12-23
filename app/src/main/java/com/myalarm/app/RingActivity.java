@@ -29,11 +29,14 @@ public class RingActivity extends Activity {
 
     @Override
     protected void onCreate(Bundle state) {
+        Ui.apply(this);
         super.onCreate(state);
         setShowWhenLocked(true);
         setTurnScreenOn(true);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         getWindow().getDecorView().setSystemUiVisibility(0);
+        getWindow().setStatusBarColor(Ui.PLUM);
+        getWindow().setNavigationBarColor(Ui.CORAL);
         Alarm a = Store.find(this, getIntent().getIntExtra("id", -1));
 
         LinearLayout root = Ui.column(this);
@@ -46,7 +49,7 @@ public class RingActivity extends Activity {
         top.setGravity(Gravity.CENTER);
         TextClock clock = new TextClock(this);
         clock.setTextSize(68);
-        clock.setTextColor(Ui.CARD);
+        clock.setTextColor(Ui.WHITE);
         clock.setGravity(Gravity.CENTER);
         top.addView(clock);
         TextView label = Ui.text(this, a == null || a.label.isEmpty() ? "Wake up!" : a.label,
@@ -57,11 +60,11 @@ public class RingActivity extends Activity {
 
         TextView stop = Ui.text(this, "STOP", 30, Ui.CORAL, true);
         stop.setGravity(Gravity.CENTER);
-        stop.setBackground(Ui.round(this, Ui.CARD, 90));
+        stop.setBackground(Ui.round(this, Ui.WHITE, 90));
         stop.setOnClickListener(v -> send(RingService.STOP));
         root.addView(stop, new LinearLayout.LayoutParams(Ui.dp(this, 180), Ui.dp(this, 180)));
 
-        TextView snooze = Ui.pill(this, "Snooze " + (a == null ? 5 : a.snooze) + " min", Ui.INK, Ui.CARD);
+        TextView snooze = Ui.pill(this, "Snooze " + (a == null ? 5 : a.snooze) + " min", Ui.DARK, Ui.WHITE);
         snooze.setOnClickListener(v -> send(RingService.SNOOZE));
         LinearLayout.LayoutParams p = Ui.wide(this, 32);
         p.setMargins(Ui.dp(this, 40), p.topMargin, Ui.dp(this, 40), Ui.dp(this, 48));

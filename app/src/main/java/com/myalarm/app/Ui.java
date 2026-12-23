@@ -1,5 +1,6 @@
 package com.myalarm.app;
 
+import android.app.Activity;
 import android.content.Context;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
@@ -9,8 +10,42 @@ import android.widget.TextView;
 
 /** Colours and small view helpers. */
 final class Ui {
-    static final int BG = 0xFFFFF6EC, CARD = 0xFFFFFFFF, INK = 0xFF1F1B3A, SOFT = 0xFF77738F,
-            CORAL = 0xFFFF5A4E, SUN = 0xFFFFD166, CHIP = 0xFFF1ECF7, PLUM = 0xFF4B3F8F;
+    static final String[] THEMES = {"Sunrise", "Midnight", "Black", "Forest", "Ocean", "Rose"};
+    // background, card, text, soft text, chip, accent, highlight, gradient end
+    private static final int[][] COLORS = {
+            {0xFFFFF6EC, 0xFFFFFFFF, 0xFF1F1B3A, 0xFF77738F, 0xFFF1ECF7, 0xFFFF5A4E, 0xFFFFD166, 0xFF4B3F8F},
+            {0xFF0F1020, 0xFF1C1D33, 0xFFF2F2FA, 0xFF9A9BB8, 0xFF2B2C47, 0xFF7C6CFF, 0xFFFFD166, 0xFF2A2463},
+            {0xFF000000, 0xFF121212, 0xFFF5F5F5, 0xFF9E9E9E, 0xFF242424, 0xFFE8590C, 0xFFFFC078, 0xFF3D1500},
+            {0xFF0C1712, 0xFF15261D, 0xFFE9F5EE, 0xFF8FAE9C, 0xFF223A2D, 0xFF2F9E6B, 0xFFE9D66B, 0xFF0F4C3A},
+            {0xFF081521, 0xFF102437, 0xFFE8F4FF, 0xFF89A8C4, 0xFF1B3650, 0xFF1C8ADB, 0xFF7FE0E8, 0xFF0B3A66},
+            {0xFFFFF0F4, 0xFFFFFFFF, 0xFF3A1426, 0xFF93667A, 0xFFFBE0E8, 0xFFE0457B, 0xFFFFC2D4, 0xFF7A2E6E},
+    };
+    static final int WHITE = 0xFFFFFFFF, DARK = 0xFF1F1B3A;
+    static int BG, CARD, INK, SOFT, CHIP, CORAL, SUN, PLUM;
+
+    static int theme(Context c) {
+        int t = c.getSharedPreferences("myalarm", 0).getInt("theme", 0);
+        return t >= 0 && t < THEMES.length ? t : 0;
+    }
+
+    /** Call before super.onCreate(). */
+    static void apply(Activity c) {
+        int t = theme(c);
+        int[] styles = {R.style.Sunrise, R.style.Midnight, R.style.Black, R.style.Forest,
+                R.style.Ocean, R.style.Rose};
+        c.setTheme(styles[t]);
+        int[] k = COLORS[t];
+        BG = k[0]; CARD = k[1]; INK = k[2]; SOFT = k[3];
+        CHIP = k[4]; CORAL = k[5]; SUN = k[6]; PLUM = k[7];
+    }
+
+    static int accent(int theme) {
+        return COLORS[theme][5];
+    }
+
+    static int background(int theme) {
+        return COLORS[theme][0];
+    }
 
     static int dp(Context c, int v) {
         return Math.round(v * c.getResources().getDisplayMetrics().density);

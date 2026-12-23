@@ -19,6 +19,9 @@ public class Alarm {
     public int snooze = 5;
     /** Bit 0 = Sunday ... bit 6 = Saturday. 0 means ring once. */
     public int days = 0;
+    /** Sound URI chosen by the user. Empty means the phone's default alarm sound. */
+    public String sound = "";
+    public String soundName = "Default alarm sound";
 
     public boolean on(int day) {
         return (days & (1 << day)) != 0;
@@ -28,7 +31,7 @@ public class Alarm {
         return new JSONObject().put("id", id).put("hour", hour).put("minute", minute)
                 .put("label", label).put("enabled", enabled).put("vibrate", vibrate)
                 .put("light", light).put("blinkMs", blinkMs).put("snooze", snooze)
-                .put("days", days);
+                .put("days", days).put("sound", sound).put("soundName", soundName);
     }
 
     public static Alarm fromJson(JSONObject o) throws JSONException {
@@ -43,6 +46,8 @@ public class Alarm {
         a.blinkMs = o.optInt("blinkMs", 400);
         a.snooze = o.optInt("snooze", 5);
         a.days = o.optInt("days", 0);
+        a.sound = o.optString("sound", "");
+        a.soundName = o.optString("soundName", a.soundName);
         return a;
     }
 

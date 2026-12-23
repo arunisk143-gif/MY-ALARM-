@@ -1,12 +1,52 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <style name="App" parent="android:Theme.Material.Light.NoActionBar">
+    <style name="Sunrise" parent="android:Theme.Material.Light.NoActionBar">
         <item name="android:colorAccent">#FF5A4E</item>
-        <item name="android:windowBackground">@color/bg</item>
-        <item name="android:statusBarColor">@color/bg</item>
+        <item name="android:windowBackground">@color/sunrise_bg</item>
+        <item name="android:statusBarColor">#FFF6EC</item>
         <item name="android:navigationBarColor">#FFFFFF</item>
         <item name="android:windowLightStatusBar">true</item>
     </style>
-    <color name="bg">#FFF6EC</color>
+    <color name="sunrise_bg">#FFF6EC</color>
+    <style name="Midnight" parent="android:Theme.Material.NoActionBar">
+        <item name="android:colorAccent">#7C6CFF</item>
+        <item name="android:windowBackground">@color/midnight_bg</item>
+        <item name="android:statusBarColor">#0F1020</item>
+        <item name="android:navigationBarColor">#1C1D33</item>
+        <item name="android:windowLightStatusBar">false</item>
+    </style>
+    <color name="midnight_bg">#0F1020</color>
+    <style name="Black" parent="android:Theme.Material.NoActionBar">
+        <item name="android:colorAccent">#E8590C</item>
+        <item name="android:windowBackground">@color/black_bg</item>
+        <item name="android:statusBarColor">#000000</item>
+        <item name="android:navigationBarColor">#121212</item>
+        <item name="android:windowLightStatusBar">false</item>
+    </style>
+    <color name="black_bg">#000000</color>
+    <style name="Forest" parent="android:Theme.Material.NoActionBar">
+        <item name="android:colorAccent">#2F9E6B</item>
+        <item name="android:windowBackground">@color/forest_bg</item>
+        <item name="android:statusBarColor">#0C1712</item>
+        <item name="android:navigationBarColor">#15261D</item>
+        <item name="android:windowLightStatusBar">false</item>
+    </style>
+    <color name="forest_bg">#0C1712</color>
+    <style name="Ocean" parent="android:Theme.Material.NoActionBar">
+        <item name="android:colorAccent">#1C8ADB</item>
+        <item name="android:windowBackground">@color/ocean_bg</item>
+        <item name="android:statusBarColor">#081521</item>
+        <item name="android:navigationBarColor">#102437</item>
+        <item name="android:windowLightStatusBar">false</item>
+    </style>
+    <color name="ocean_bg">#081521</color>
+    <style name="Rose" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:colorAccent">#E0457B</item>
+        <item name="android:windowBackground">@color/rose_bg</item>
+        <item name="android:statusBarColor">#FFF0F4</item>
+        <item name="android:navigationBarColor">#FFFFFF</item>
+        <item name="android:windowLightStatusBar">true</item>
+    </style>
+    <color name="rose_bg">#FFF0F4</color>
     <color name="ink">#1F1B3A</color>
 </resources>

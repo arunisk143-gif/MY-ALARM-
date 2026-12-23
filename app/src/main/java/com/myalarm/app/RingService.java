@@ -106,26 +106,32 @@ public class RingService extends Service {
         h.postDelayed(this::finish, MAX_RING_MS);
     }
 
+    /** The chosen sound first; default sounds if it was deleted or cannot play. */
     private void playSound() {
+        if (!alarm.sound.isEmpty() && play(Uri.parse(alarm.sound))) return;
         int[] types = {RingtoneManager.TYPE_ALARM, RingtoneManager.TYPE_RINGTONE,
                 RingtoneManager.TYPE_NOTIFICATION};
         for (int type : types) {
             Uri u = RingtoneManager.getDefaultUri(type);
-            if (u == null) continue;
-            MediaPlayer p = new MediaPlayer();
-            try {
-                p.setAudioAttributes(new AudioAttributes.Builder()
-                        .setUsage(AudioAttributes.USAGE_ALARM).build());
-                p.setDataSource(this, u);
-                p.setLooping(true);
-                p.prepare();
-                p.start();
-                player = p;
-                return;
-            } catch (Exception e) {
-                Log.e("MyAlarm", "Sound failed: " + u, e);
-                p.release();
-            }
+            if (u != null && play(u)) return;
+        }
+    }
+
+    private boolean play(Uri u) {
+        MediaPlayer p = new MediaPlayer();
+        try {
+            p.setAudioAttributes(new AudioAttributes.Builder()
+                    .setUsage(AudioAttributes.USAGE_ALARM).build());
+            p.setDataSource(this, u);
+            p.setLooping(true);
+            p.prepare();
+            p.start();
+            player = p;
+            return true;
+        } catch (Exception e) {
+            Log.e("MyAlarm", "Sound failed: " + u, e);
+            p.release();
+            return false;
         }
     }
 
